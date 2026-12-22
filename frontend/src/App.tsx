@@ -1,43 +1,30 @@
-import { useState } from 'react'
-import { Button } from './components/ui/Button'
-import { DataTable } from './components/ui/DataTable'
-import { FormField } from './components/ui/FormField'
-import { ConfirmModal } from './components/ui/Modal'
-import { StatusChip } from './components/ui/StatusChip'
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { EmptyState } from './components/ui/EmptyState'
+import { AppLayout } from './layouts/AppLayout'
+import { NAV } from './layouts/navConfig'
 
-const rows = [
-  { id: '1', name: 'Bole Road', status: 'IN_PROGRESS' },
-  { id: '2', name: 'Demo Tower', status: 'PLANNING' },
-]
-
-// Temporary preview page. The layout step replaces it.
-function App() {
-  const [open, setOpen] = useState(false)
-
+// Each module replaces its placeholder with a real page.
+function Placeholder({ title }: { title: string }) {
   return (
-    <main className="mx-auto max-w-xl space-y-4 p-8">
-      <h1 className="text-headline-xl text-primary">Shared components</h1>
-      <FormField label="Project name" placeholder="Type a name" />
-      <FormField label="Project code" defaultValue="" error="Code is required" />
-      <DataTable
-        rows={rows}
-        rowKey={(r) => r.id}
-        columns={[
-          { key: 'name', header: 'Project', render: (r) => r.name },
-          { key: 'status', header: 'Status', render: (r) => <StatusChip domain="project" value={r.status} /> },
-        ]}
-      />
-      <Button variant="danger" onClick={() => setOpen(true)}>Delete project</Button>
-      <ConfirmModal
-        open={open}
-        danger
-        title="Delete project?"
-        message="This is only a preview. Nothing will be deleted."
-        confirmLabel="Delete"
-        onConfirm={() => setOpen(false)}
-        onCancel={() => setOpen(false)}
-      />
-    </main>
+    <>
+      <h1 className="mb-4 text-headline-lg">{title}</h1>
+      <EmptyState title="Coming soon" message="This page will be built with its module." />
+    </>
+  )
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route element={<AppLayout />}>
+          {NAV.flatMap((section) => section.items).map((item) => (
+            <Route key={item.path} path={item.path} element={<Placeholder title={item.label} />} />
+          ))}
+          <Route path="*" element={<Placeholder title="Page not found" />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   )
 }
 
