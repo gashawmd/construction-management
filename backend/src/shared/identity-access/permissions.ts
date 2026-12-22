@@ -7,7 +7,7 @@ export const PERMISSIONS = [
   "assignments.view", "assignments.manage", "attendance.view", "attendance.record",
   "leave.view", "leave.request", "leave.decide",
   "materials.manage", "suppliers.manage", "procurement.view", "purchase.create",
-  "purchase.approve", "stock.view", "stock.manage",
+  "purchase.approve", "stock.view", "stock.manage", "stock.receive",
   "expenses.view", "expenses.manage", "payables.manage", "clientpayments.manage",
   "contingency.configure", "contingency.request", "contingency.approve",
   "progress.view", "progress.record", "progress.verify", "warnings.view", "warnings.manage",
