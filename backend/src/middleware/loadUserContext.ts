@@ -14,11 +14,15 @@ export const loadUserContext: RequestHandler = async (req, _res, next) => {
   if (!user || user.status !== "ACTIVE") throw Errors.unauthenticated();
   if (user.organization?.status === "SUSPENDED") throw Errors.forbidden();
 
+  const roles = user.roles.map((r) => r.role);
+  const keys = (list: typeof roles) => new Set(list.flatMap((r) => r.permissions.map((p) => p.permission.key)));
+
   req.ctx = {
     userId: user.id,
     organizationId: user.organizationId,
-    roles: user.roles.map((r) => r.role.code),
-    permissions: new Set(user.roles.flatMap((r) => r.role.permissions.map((p) => p.permission.key))),
+    roles: roles.map((r) => r.code),
+    permissions: keys(roles),
+    orgPermissions: keys(roles.filter((r) => r.scope === "ORGANIZATION")),
   };
   next();
 };

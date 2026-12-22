@@ -4,8 +4,9 @@ import type { Permission } from "../shared/identity-access/permissions";
 
 export const requirePermission =
   (key: Permission): RequestHandler =>
-  (req, _res, next) => {
+  (req, res, next) => {
     if (!req.ctx) throw Errors.unauthenticated();
     if (!req.ctx.permissions.has(key)) throw Errors.forbidden();
+    res.locals.permission = key;
     next();
   };

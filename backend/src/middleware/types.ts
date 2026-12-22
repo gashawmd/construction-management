@@ -3,6 +3,7 @@ export type RequestContext = {
   organizationId: string | null; // null only for the Platform Administrator
   roles: string[];
   permissions: Set<string>;
+  orgPermissions: Set<string>; // from organization-level roles only
 };
 
 declare global {
