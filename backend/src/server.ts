@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { env } from "./config/env";
-import app from "./app";
+import { createApp } from "./app";
+import { routes } from "./routes";
+import { logger } from "./shared/utils/logger";
 
-const port = env.PORT;
-app.listen(port, () => console.log(`API running on http://localhost:${port}`));
+createApp(routes).listen(env.PORT, () => logger.info(`API running on http://localhost:${env.PORT}`));
