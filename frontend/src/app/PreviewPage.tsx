@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { PreviewExtras } from './PreviewExtras'
 import { Button } from '../components/ui/Button'
 import { Drawer } from '../components/ui/Drawer'
 import { KpiCard } from '../components/ui/KpiCard'
@@ -23,6 +24,7 @@ export function PreviewPage() {
         <Button onClick={() => setOpen(true)}>Open drawer</Button>
         <Button variant="secondary" onClick={() => toast('Saved successfully', 'success')}>Show toast</Button>
       </div>
+      <PreviewExtras />
       <Drawer open={open} title="Worker details" onClose={() => setOpen(false)}>
         <p className="text-body-md">Details of the selected record appear here.</p>
       </Drawer>
