@@ -17,3 +17,5 @@ build/
 # editor and test output
 .vscode/
 coverage/
+
+storage/
