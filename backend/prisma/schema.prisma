@@ -24,7 +24,6 @@ enum AccountStatus {
 enum RoleScope {
   PLATFORM
   ORGANIZATION
-  PROJECT
 }
 
 enum ProjectStatus {
@@ -37,26 +36,34 @@ enum ProjectStatus {
 }
 
 model Organization {
-  id        String             @id @default(uuid())
-  name      String
-  status    OrganizationStatus @default(PENDING)
-  createdAt DateTime           @default(now())
-  updatedAt DateTime           @default(now()) @updatedAt
+  location     String?
+  phone        String?
+  email        String?
+  statusReason String?
+  id           String             @id @default(uuid())
+  name         String
+  status       OrganizationStatus @default(PENDING)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @default(now()) @updatedAt
 
   users    User[]
   projects Project[]
 }
 
 model User {
-  id             String        @id @default(uuid())
-  organizationId String?
-  email          String        @unique
-  fullName       String
-  passwordHash   String
-  status         AccountStatus @default(ACTIVE)
-  failedLogins   Int           @default(0)
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  tokenVersion        Int                  @default(0)
+  lockedUntil         DateTime?
+  refreshTokens       RefreshToken[]
+  passwordResetTokens PasswordResetToken[]
+  id                  String               @id @default(uuid())
+  organizationId      String?
+  email               String               @unique
+  fullName            String
+  passwordHash        String
+  status              AccountStatus        @default(ACTIVE)
+  failedLogins        Int                  @default(0)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
 
   organization  Organization?   @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   roles         UserRole[]
@@ -162,7 +169,7 @@ model AuditLog {
 
 model Setting {
   id             String   @id @default(uuid())
-  organizationId String
+  organizationId String?
   key            String
   value          Json
   createdAt      DateTime @default(now())
@@ -187,4 +194,33 @@ model Notification {
 
   @@index([organizationId, userId, readAt])
   @@map("notifications")
+}
+
+model RefreshToken {
+  tokenVersion Int       @default(0)
+  id           String    @id @default(uuid())
+  userId       String
+  tokenHash    String    @unique
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
 }

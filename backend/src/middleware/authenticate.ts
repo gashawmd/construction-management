@@ -13,8 +13,9 @@ export const authenticate: RequestHandler = (req, _res, next) => {
 
   try {
     const payload = jwt.verify(token, env.JWT_ACCESS_SECRET, { algorithms: ["HS256"] });
-    if (typeof payload === "string" || !payload.sub) throw new Error("bad payload");
+    if (typeof payload === "string" || !payload.sub || typeof payload.ver !== "number") throw new Error("bad payload");
     req.userId = payload.sub;
+    req.tokenVersion = payload.ver;
   } catch {
     throw Errors.unauthenticated();
   }

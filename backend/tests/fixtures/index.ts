@@ -17,7 +17,7 @@ export async function createUser(
   organizationId: string,
   roleCode: string,
   permissions: string[] = [],
-  scope: "ORGANIZATION" | "PROJECT" = "PROJECT",
+  scope: "PLATFORM" | "ORGANIZATION" = "ORGANIZATION",
 ) {
   const role = await prisma.role.upsert({
     where: { code: roleCode },
@@ -44,4 +44,4 @@ export async function createUser(
 }
 
 export const bearer = (userId: string) =>
-  `Bearer ${jwt.sign({ sub: userId }, env.JWT_ACCESS_SECRET, { expiresIn: "5m" })}`;
+  `Bearer ${jwt.sign({ sub: userId, ver: 0 }, env.JWT_ACCESS_SECRET, { expiresIn: "5m" })}`;

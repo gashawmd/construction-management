@@ -2,19 +2,11 @@ import "dotenv/config";
 import argon2 from "argon2";
 import { PrismaClient } from "@prisma/client";
 import { PERMISSIONS } from "../src/shared/identity-access/permissions";
-import { ROLES } from "../src/shared/identity-access/roles";
+import { COMPANY_WIDE_ROLES, ROLES } from "../src/shared/identity-access/roles";
+import { DEFAULT_SETTINGS as SETTINGS } from "../src/shared/identity-access/defaultSettings";
 
 const prisma = new PrismaClient();
 
-const SETTINGS = {
-  "variance.atRisk": -10,
-  "price.alertPercent": 10,
-  "budget.alertPercent": 80,
-  "shortage.windowDays": 7,
-  "workday.normalHours": 8,
-  "reminder.days": 3,
-  "auth.maxFailedLogins": 5,
-};
 
 async function user(email: string, fullName: string, roleCode: string, organizationId: string | null, passwordHash: string) {
   const role = await prisma.role.findUniqueOrThrow({ where: { code: roleCode } });
@@ -76,7 +68,7 @@ async function main() {
     for (const [code, def] of Object.entries(ROLES)) {
       if (code === "PA") continue;
       const u = await user(`${code.toLowerCase()}.${letter}@demo.test`, `${def.name} ${letter.toUpperCase()}`, code, id, passwordHash);
-      if (def.scope === "PROJECT") {
+      if (!COMPANY_WIDE_ROLES.includes(code)) {
         await prisma.projectMember.upsert({
           where: { projectId_userId: { projectId: project.id, userId: u.id } },
           update: {},

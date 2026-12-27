@@ -1,5 +1,6 @@
 export const PERMISSIONS = [
   "platform.organizations.verify", "platform.settings.manage",
+  "organization.profile.manage",
   "users.manage", "roles.manage", "projects.members.manage", "audit.view", "settings.manage",
   "workers.view", "workers.manage", "workers.verify", "skills.manage",
   "projects.view", "projects.manage", "budget.manage", "milestones.manage", "projects.close",

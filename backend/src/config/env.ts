@@ -10,9 +10,15 @@ const schema = z.object({
   REFRESH_TOKEN_TTL: z.string().default("7d"),
   CORS_ORIGIN: z.url(),
   FILE_STORAGE_PATH: z.string().default("./storage/private"),
+  PASSWORD_RESET_LOG_LINK: z.stringbool().default(false), // development only
 });
 
-const parsed = schema.safeParse(process.env);
+const parsed = schema
+  .refine((e) => !(e.NODE_ENV === "production" && e.PASSWORD_RESET_LOG_LINK), {
+    path: ["PASSWORD_RESET_LOG_LINK"],
+    message: "must be off in production",
+  })
+  .safeParse(process.env);
 if (!parsed.success) {
   throw new Error(`Invalid environment:\n${z.prettifyError(parsed.error)}`);
 }

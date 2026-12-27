@@ -1,9 +1,10 @@
 export type RequestContext = {
   userId: string;
   organizationId: string | null; // null only for the Platform Administrator
+  organizationStatus: string | null;
   roles: string[];
   permissions: Set<string>;
-  orgPermissions: Set<string>; // from organization-level roles only
+  orgPermissions: Set<string>; // from company-wide roles only
 };
 
 declare global {
@@ -12,6 +13,7 @@ declare global {
     interface Request {
       requestId: string;
       userId?: string;
+      tokenVersion?: number;
       ctx?: RequestContext;
     }
   }
