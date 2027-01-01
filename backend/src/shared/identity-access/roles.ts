@@ -9,7 +9,7 @@ export const COMPANY_WIDE_ROLES = ["OA", "CM", "WC", "PO", "FO"];
 export const ROLES: Record<string, RoleDef> = {
   PA: {
     name: "Platform Administrator", scope: "PLATFORM",
-    permissions: ["platform.organizations.verify", "platform.settings.manage", "audit.view"],
+    permissions: ["platform.organizations.verify", "platform.settings.manage", "roles.manage", "audit.view"],
   },
   OA: {
     name: "Organization Administrator", scope: "ORGANIZATION",
@@ -21,6 +21,7 @@ export const ROLES: Record<string, RoleDef> = {
   CM: {
     name: "Contractor Manager", scope: "ORGANIZATION",
     permissions: [
+      "projects.members.manage",
       "projects.view", "expenses.view", "tasks.view", "assignments.view", "attendance.view",
       "procurement.view", "purchase.approve", "stock.view", "progress.view", "warnings.view",
       "changes.view", "changes.approve", "risks.view",

@@ -16,3 +16,4 @@ memberRouter.delete(path, manage, projectGuard,
   validate({ params: schemas.projectParams, query: schemas.memberKey }), members.remove);
 memberRouter.get("/project-options", manage,
   validate({ query: schemas.projectOptionsQuery }), members.projectOptions);
+memberRouter.get("/user-options", manage, validate({ query: schemas.userOptionsQuery }), members.userOptions);

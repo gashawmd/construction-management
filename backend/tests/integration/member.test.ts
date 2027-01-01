@@ -5,6 +5,7 @@ import { createApp } from "../../src/app";
 import { projectGuard } from "../../src/middleware/projectGuard";
 import { requirePermission } from "../../src/middleware/requirePermission";
 import { routes } from "../../src/routes";
+import { assertProjectHasManager } from "../../src/shared/identity-access/memberService";
 import { prisma } from "../../src/shared/database/prisma";
 import { ROLES } from "../../src/shared/identity-access/roles";
 import { bearer, createOrganization, createUser, resetDatabase } from "../fixtures";
@@ -74,9 +75,9 @@ describe("project members", () => {
     expect((await remove(worker)).status).toBe(404);
   });
 
-  it("is limited to the Organization Administrator", async () => {
+  it("is limited to the Organization Administrator and Contractor Manager", async () => {
     const manager = (await createUser(orgA, "CM")).id;
-    expect((await members("get", project, manager)).status).toBe(403);
+    expect((await members("get", project, manager)).status).toBe(200);
     expect((await members("post", project, worker).send({ userId: worker })).status).toBe(403);
   });
 
@@ -100,7 +101,7 @@ describe("project selector", () => {
   });
 
   it("needs membership permission and opens no project", async () => {
-    expect((await options((await createUser(orgA, "CM")).id)).status).toBe(403);
+    expect((await options((await createUser(orgA, "PO")).id)).status).toBe(403);
     expect(await ping(admin)).toBe(403);
   });
 
@@ -108,5 +109,80 @@ describe("project selector", () => {
     const plain = (await createUser(orgA, "NONE")).id;
     expect((await add(plain)).status).toBe(201);
     expect(await ping(plain)).toBe(403);
+  });
+});
+
+describe("project responsibilities", () => {
+  const assign = (userId: string, ...responsibilities: string[]) =>
+    members("post").send({ userId, responsibilities });
+  const managers = () =>
+    prisma.projectMember.findMany({ where: { projectId: project, responsibilities: { has: "PROJECT_MANAGER" } } });
+  const start = () => prisma.project.update({ where: { id: project }, data: { status: "IN_PROGRESS" } });
+
+  it("keeps one membership without duplicates and notifies once", async () => {
+    await assign(worker, "SITE_SUPERVISOR");
+    expect((await assign(worker, "SITE_SUPERVISOR", "PROJECT_MANAGER")).status).toBe(201);
+    expect((await assign(worker, "PROJECT_MANAGER")).status).toBe(409);
+    const rows = await prisma.projectMember.findMany({ where: { userId: worker } });
+    expect(rows.map((r) => r.responsibilities)).toEqual([["SITE_SUPERVISOR", "PROJECT_MANAGER"]]);
+    expect(await prisma.notification.count({ where: { userId: worker } })).toBe(1);
+  });
+
+  it("has one manager, who holds the Project Manager role", async () => {
+    const next = (await createUser(orgA, "PM")).id;
+    await assign(worker, "PROJECT_MANAGER");
+    await assign(next, "PROJECT_MANAGER");
+    expect((await managers()).map((m) => m.userId)).toEqual([next]);
+    expect((await assign((await createUser(orgA, "SS")).id, "PROJECT_MANAGER")).status).toBe(422);
+  });
+
+  it("allows a start only with a valid manager", async () => {
+    const check = () => prisma.$transaction((tx) => assertProjectHasManager(tx, orgA, project));
+    await expect(check()).rejects.toMatchObject({ status: 409 });
+    await assign(worker, "PROJECT_MANAGER", "SITE_SUPERVISOR");
+    await expect(check()).resolves.toBeUndefined();
+    await prisma.user.update({ where: { id: worker }, data: { status: "INACTIVE" } });
+    await expect(check()).rejects.toMatchObject({ status: 409 });
+  });
+
+  it("keeps a manager on a project in progress", async () => {
+    await assign(worker, "PROJECT_MANAGER");
+    await start();
+    expect((await remove(worker)).status).toBe(409);
+    const patch = await request(app).patch(`/api/v1/users/${worker}`)
+      .set("Authorization", bearer(admin)).send({ status: "INACTIVE" });
+    expect(patch.status).toBe(409);
+    const roles = await request(app).post(`/api/v1/users/${worker}/roles`)
+      .set("Authorization", bearer(admin)).send({ remove: ["PM"] });
+    expect(roles.status).toBe(409);
+    await assign((await createUser(orgA, "PM")).id, "PROJECT_MANAGER");
+    expect((await remove(worker)).status).toBe(200);
+  });
+});
+
+describe("user selector", () => {
+  const options = (user: string) =>
+    request(app).get("/api/v1/user-options").set("Authorization", bearer(user));
+
+  it("returns only id, name and roles of active company users", async () => {
+    await prisma.user.update({ where: { id: worker }, data: { status: "INACTIVE" } });
+    const res = await options(admin);
+    expect(res.body.data).toEqual([{ id: admin, fullName: "OA", roles: ["OA"] }]);
+  });
+
+  it("works for the Contractor Manager without opening user management", async () => {
+    const manager = (await createUser(orgA, "CM")).id;
+    expect((await options(manager)).status).toBe(200);
+    expect((await request(app).get("/api/v1/users").set("Authorization", bearer(manager))).status).toBe(403);
+    expect((await options(worker)).status).toBe(403);
+  });
+});
+
+describe("fixed roles", () => {
+  it("offers no way to create a role or edit its permissions", async () => {
+    for (const [method, path] of [["post", "/roles"], ["patch", "/roles/x"], ["put", "/roles/x/permissions"]] as const) {
+      const res = await request(app)[method](`/api/v1${path}`).set("Authorization", bearer(admin)).send({});
+      expect(res.status).toBe(404);
+    }
   });
 });
