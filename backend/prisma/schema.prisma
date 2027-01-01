@@ -57,7 +57,10 @@ model User {
   passwordResetTokens PasswordResetToken[]
   id                  String               @id @default(uuid())
   organizationId      String?
-  email               String               @unique
+  email               String?              @unique
+  username            String?              @unique
+  mustChangePassword  Boolean              @default(false)
+  tempPasswordExpiresAt DateTime?
   fullName            String
   passwordHash        String
   status              AccountStatus        @default(ACTIVE)
@@ -137,6 +140,7 @@ model Project {
 }
 
 model ProjectMember {
+  responsibilities ProjectResponsibility[] @default([])
   projectId      String
   userId         String
   organizationId String
@@ -223,4 +227,9 @@ model PasswordResetToken {
 
   @@index([userId])
   @@map("password_reset_tokens")
+}
+
+enum ProjectResponsibility {
+  PROJECT_MANAGER
+  SITE_SUPERVISOR
 }
