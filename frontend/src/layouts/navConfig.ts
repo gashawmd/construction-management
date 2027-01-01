@@ -1,8 +1,8 @@
 // The single list of navigation links. Modules add their pages here.
-type NavItem = { label: string; path: string; permission: string }
+type NavItem = { label: string; path: string; permission?: string | string[] }
 
 export const NAV: { group?: string; items: NavItem[] }[] = [
-  { items: [{ label: 'Dashboard', path: '/', permission: 'dashboard.view' }] },
+  { items: [{ label: 'Home', path: '/' }] },
   { group: 'Planning', items: [
     { label: 'Projects', path: '/projects', permission: 'projects.view' },
     { label: 'Tasks & Schedule', path: '/tasks', permission: 'tasks.view' },
@@ -30,7 +30,9 @@ export const NAV: { group?: string; items: NavItem[] }[] = [
   { group: 'Administration', items: [
     { label: 'Users & Roles', path: '/admin/users', permission: 'users.manage' },
     { label: 'Audit Log', path: '/admin/audit', permission: 'audit.view' },
-    { label: 'Settings', path: '/admin/settings', permission: 'settings.manage' },
+    { label: 'Settings', path: '/admin/settings', permission: ['settings.manage', 'platform.settings.manage'] },
+    { label: 'Organization', path: '/admin/organization', permission: 'organization.profile.manage' },
+    { label: 'Project Members', path: '/admin/members', permission: 'projects.members.manage' },
     { label: 'Organizations', path: '/platform/organizations', permission: 'platform.organizations.verify' },
   ] },
 ]
