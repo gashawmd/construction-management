@@ -4,6 +4,8 @@ import { validate } from "../../middleware/validate";
 import { idParams } from "./organization.schemas";
 import * as users from "./user.controller";
 import * as schemas from "./user.schemas";
+import { limiter } from "./rateLimits";
+import { temporaryPasswordBody, issueTemporaryPassword } from "./temporaryPassword";
 
 export const userRouter = Router();
 const manage = requirePermission("users.manage");
@@ -12,4 +14,6 @@ userRouter.post("/users", manage, validate({ body: schemas.createUserBody }), us
 userRouter.patch("/users/:id", manage, validate({ params: idParams, body: schemas.updateUserBody }), users.update);
 userRouter.post("/users/:id/roles", manage,
   validate({ params: idParams, body: schemas.roleChangeBody }), users.changeRoles);
+userRouter.post("/users/:id/temporary-password", limiter(20), manage,
+  validate({ params: idParams, body: temporaryPasswordBody }), issueTemporaryPassword);
 userRouter.get("/roles", manage, validate({ query: schemas.roleListQuery }), users.listRoles);

@@ -7,6 +7,8 @@ type Page = { skip: number; take: number };
 const userSelect = {
   id: true,
   email: true,
+  username: true,
+  mustChangePassword: true,
   fullName: true,
   status: true,
   createdAt: true,

@@ -7,12 +7,16 @@ import * as auth from "./auth.controller";
 import * as organization from "./organization.controller";
 import { idParams, listQuery, updateBody, verificationBody } from "./organization.schemas";
 import { limiter } from "./rateLimits";
+import { auditRouter } from "./audit.routes";
 import { memberRouter } from "./member.routes";
+import { settingsRouter } from "./settings.routes";
 import { userRouter } from "./user.routes";
 
 export const router = Router();
 router.use(userRouter);
 router.use(memberRouter);
+router.use(settingsRouter);
+router.use(auditRouter);
 router.get("/me", auth.me);
 router.patch("/me", limiter(20), validate({ body: updateMeBody }), account.updateMe);
 router.get("/organizations", requirePermission("platform.organizations.verify"),

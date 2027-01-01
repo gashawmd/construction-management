@@ -9,6 +9,7 @@ import { publicOrganizationRoutes } from "./shared/identity-access/organization.
 import { authRoutes } from "./shared/identity-access/auth.routes";
 import { authenticate } from "./middleware/authenticate";
 import { loadUserContext } from "./middleware/loadUserContext";
+import { requirePasswordChange } from "./middleware/requirePasswordChange";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 
 export function createApp(protectedRoutes: Router = Router()) {
@@ -27,7 +28,7 @@ export function createApp(protectedRoutes: Router = Router()) {
   app.use("/api/v1/auth", authRoutes); // public: no access token needed
 
   app.use("/api/v1/organizations", publicOrganizationRoutes); // public registration only
-  app.use("/api/v1", authenticate, loadUserContext, organizationGuard, protectedRoutes);
+  app.use("/api/v1", authenticate, loadUserContext, requirePasswordChange, organizationGuard, protectedRoutes);
   app.use(notFoundHandler);
   app.use(errorHandler);
   return app;

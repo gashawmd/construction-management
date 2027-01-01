@@ -1,6 +1,7 @@
 import { OrganizationStatus } from "@prisma/client";
 import { z } from "zod";
 import { pageQuery } from "../utils/pagination";
+import { username } from "./loginId";
 
 const email = z.string().trim().toLowerCase().pipe(z.email());
 const profile = {
@@ -15,6 +16,7 @@ export const registerBody = z.strictObject({
   admin: z.strictObject({
     fullName: z.string().trim().min(1).max(100),
     email,
+    username: username.optional(),
     password: z.string().min(8, "Use at least 8 characters").max(200),
   }),
 });

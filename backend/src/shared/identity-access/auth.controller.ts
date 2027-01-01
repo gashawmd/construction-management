@@ -26,7 +26,7 @@ export function clearCookies(res: Response) {
 
 export const login: RequestHandler = async (req, res) => {
   const { body } = input<{ body: LoginBody }>(res);
-  setCookies(res, await service.login(body.email, body.password, req.requestId));
+  setCookies(res, await service.login(body.identifier, body.password, req.requestId));
   ok(res, { loggedIn: true });
 };
 

@@ -1,18 +1,21 @@
 import { AccountStatus } from "@prisma/client";
 import { z } from "zod";
 import { pageQuery } from "../utils/pagination";
+import { username } from "./loginId";
 
 // The seven organizational roles. Platform Administrator can never be assigned here.
 const roleCode = z.enum(["OA", "CM", "PM", "SS", "WC", "PO", "FO"], { message: "Not an assignable role" });
 const roleList = z.array(roleCode).max(7).default([]);
 const fullName = z.string().trim().min(1).max(100);
 
-export const createUserBody = z.strictObject({
-  fullName,
-  email: z.string().trim().toLowerCase().pipe(z.email()),
-  password: z.string().min(8, "Use at least 8 characters").max(200),
-  roles: roleList,
-});
+export const createUserBody = z
+  .strictObject({
+    fullName,
+    email: z.string().trim().toLowerCase().pipe(z.email()).optional(),
+    username: username.optional(),
+    roles: roleList,
+  })
+  .refine((b) => b.email || b.username, { path: ["username"], message: "Give a username or an email" });
 export const updateUserBody = z
   .strictObject({ fullName: fullName.optional(), status: z.enum(["ACTIVE", "INACTIVE"]).optional() })
   .refine((b) => b.fullName || b.status, { message: "Nothing to change" });

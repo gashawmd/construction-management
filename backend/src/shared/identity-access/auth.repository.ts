@@ -1,6 +1,8 @@
 import type { Db } from "../database/prisma";
 
-export const findUserByEmail = (db: Db, email: string) => db.user.findUnique({ where: { email } });
+// A username can never contain "@", so the two cannot be confused.
+export const findUserByLogin = (db: Db, identifier: string) =>
+  db.user.findUnique({ where: identifier.includes("@") ? { email: identifier } : { username: identifier } });
 
 export const findRefreshToken = (db: Db, tokenHash: string) =>
   db.refreshToken.findUnique({ where: { tokenHash }, include: { user: true } });
@@ -18,6 +20,8 @@ export const findProfile = (db: Db, id: string) =>
     select: {
       id: true,
       email: true,
+      username: true,
+      mustChangePassword: true,
       fullName: true,
       organization: { select: { id: true, name: true, status: true } },
     },

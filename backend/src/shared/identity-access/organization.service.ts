@@ -27,6 +27,7 @@ export async function register({ admin, ...profile }: RegisterBody, requestId: s
       data: {
         organizationId: organization.id,
         email: admin.email,
+        username: admin.username,
         fullName: admin.fullName,
         passwordHash,
         roles: { create: { roleId: role.id } },

@@ -4,7 +4,9 @@ import { recordAudit } from "../audit/auditRecorder";
 import { prisma, type Db } from "../database/prisma";
 import { Errors } from "../errors/AppError";
 import { toSkipTake } from "../utils/pagination";
+import { assertNotActiveManager } from "./memberService";
 import * as repo from "./user.repository";
+import { generateTemporaryPassword, temporaryExpiry } from "./loginId";
 import type { CreateUserBody, RoleChangeBody, RoleListQuery, UpdateUserBody, UserListQuery } from "./user.schemas";
 
 // Organization comes from the signed-in user, never from the request.
@@ -45,7 +47,7 @@ export function list(ctx: RequestContext, query: UserListQuery) {
       organizationId: orgOf(ctx),
       status,
       roles: role ? { some: { role: { code: role } } } : undefined,
-      OR: contains ? [{ fullName: contains }, { email: contains }] : undefined,
+      OR: contains ? [{ fullName: contains }, { email: contains }, { username: contains }] : undefined,
     },
     { [field]: direction },
     toSkipTake(query),
@@ -64,21 +66,26 @@ export function listRoles(query: RoleListQuery) {
 
 export async function create(ctx: RequestContext, body: CreateUserBody, requestId: string) {
   const organizationId = orgOf(ctx);
-  const passwordHash = await argon2.hash(body.password);
+  const temporaryPassword = generateTemporaryPassword();
+  const passwordHash = await argon2.hash(temporaryPassword);
+  const expiresAt = temporaryExpiry();
   return prisma.$transaction(async (tx) => {
     const roles = await repo.findRoleIds(tx, body.roles);
     const { id } = await tx.user.create({
       data: {
         organizationId,
         email: body.email,
+        username: body.username,
+        mustChangePassword: true,
+        tempPasswordExpiresAt: expiresAt,
         fullName: body.fullName,
         passwordHash,
         roles: { create: roles.map((r) => ({ roleId: r.id })) },
       },
     });
     const user = await mustFind(tx, organizationId, id);
-    await recordAudit(tx, { ...entry(ctx, id, "user.create", requestId), after: { email: user.email, roles: user.roles } });
-    return user;
+    await recordAudit(tx, { ...entry(ctx, id, "user.create", requestId), after: { email: user.email, username: user.username, roles: user.roles } });
+    return { ...user, temporaryPassword, temporaryPasswordExpiresAt: expiresAt };
   });
 }
 
@@ -87,7 +94,10 @@ export async function update(ctx: RequestContext, id: string, body: UpdateUserBo
   return prisma.$transaction(async (tx) => {
     await repo.lockOrganization(tx, organizationId);
     const before = await mustFind(tx, organizationId, id);
-    if (body.status === "INACTIVE") await keepOneAdmin(tx, organizationId, before);
+    if (body.status === "INACTIVE") {
+      await keepOneAdmin(tx, organizationId, before);
+      await assertNotActiveManager(tx, id);
+    }
     await tx.user.update({
       where: { id },
       // Deactivating ends every session, also after a later reactivation.
@@ -108,6 +118,7 @@ export async function changeRoles(ctx: RequestContext, id: string, body: RoleCha
     await repo.lockOrganization(tx, organizationId);
     const before = await mustFind(tx, organizationId, id);
     if (body.remove.includes("OA")) await keepOneAdmin(tx, organizationId, before);
+    if (body.remove.includes("PM")) await assertNotActiveManager(tx, id);
     const roles = await repo.findRoleIds(tx, body.add);
     await tx.userRole.createMany({ data: roles.map((r) => ({ userId: id, roleId: r.id })), skipDuplicates: true });
     await tx.userRole.deleteMany({ where: { userId: id, role: { code: { in: body.remove } } } });

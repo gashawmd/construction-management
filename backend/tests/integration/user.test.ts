@@ -1,3 +1,4 @@
+import argon2 from "argon2";
 import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../../src/app";
@@ -25,8 +26,17 @@ beforeEach(async () => {
 
 const call = (method: "get" | "post" | "patch", path: string, user = admin) =>
   request(app)[method](`/api/v1${path}`).set("Authorization", bearer(user));
-const add = (email: string, roles: string[]) =>
-  call("post", "/users").send({ fullName: "Test Person", email, password, roles });
+// Creates the user, then gives a known password as if the temporary one was already changed.
+const add = async (email: string, roles: string[]) => {
+  const res = await call("post", "/users").send({ fullName: "Test Person", email, roles });
+  if (res.status === 201) {
+    await prisma.user.update({
+      where: { id: res.body.data.id },
+      data: { passwordHash: await argon2.hash(password), mustChangePassword: false },
+    });
+  }
+  return res;
+};
 const change = (id: string, body: object) => call("post", `/users/${id}/roles`).send(body);
 const login = (email: string) => request(app).post("/api/v1/auth/login").send({ email, password });
 const cookiesOf = (res: request.Response) => res.headers["set-cookie"] as unknown as string[];

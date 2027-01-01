@@ -51,8 +51,8 @@ function registerFailure(user: User, requestId: string) {
   });
 }
 
-export async function login(email: string, password: string, requestId: string) {
-  const user = await repo.findUserByEmail(prisma, email);
+export async function login(identifier: string, password: string, requestId: string) {
+  const user = await repo.findUserByLogin(prisma, identifier);
   if (!user) {
     await argon2.verify(await dummyHash, password);
     await auditAuth(prisma, null, "auth.login.failed", requestId);
@@ -64,6 +64,9 @@ export async function login(email: string, password: string, requestId: string) 
     throw (await registerFailure(user, requestId)) ? Errors.locked() : Errors.invalidCredentials();
   }
   if (user.status !== "ACTIVE") throw Errors.invalidCredentials();
+  if (user.mustChangePassword && !(user.tempPasswordExpiresAt && user.tempPasswordExpiresAt > new Date())) {
+    throw Errors.temporaryExpired();
+  }
 
   return prisma.$transaction(async (tx) => {
     await tx.user.update({ where: { id: user.id }, data: { failedLogins: 0, lockedUntil: null } });

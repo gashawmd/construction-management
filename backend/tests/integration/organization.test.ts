@@ -46,7 +46,7 @@ describe("organizations", () => {
       where: { email: form.admin.email }, include: { roles: { include: { role: true } } },
     });
     expect(user.roles.map((r) => r.role.code)).toEqual(["OA"]);
-    expect(await prisma.setting.count({ where: { organizationId: res.body.data.id } })).toBe(8);
+    expect(await prisma.setting.count({ where: { organizationId: res.body.data.id } })).toBe(10);
   });
 
   it("refuses a duplicate email without leaving an organization behind", async () => {
@@ -116,5 +116,17 @@ describe("organization profile permission", () => {
     const res = await request(app).patch(`/api/v1/organizations/${orgA}`)
       .set("Authorization", bearer(other)).send({ phone: "0944000000" });
     expect(res.status).toBe(403);
+  });
+});
+
+describe("verification outcomes (TC-04)", () => {
+  it.each(["REJECTED", "INFORMATION_REQUESTED"])("records %s with its reason", async (decision) => {
+    await setStatus("PENDING");
+    const missing = await decide(orgA, platform, { decision });
+    expect(missing.status).toBe(422);
+    const field = Object.keys(missing.body.error.fields)[0];
+    expect((await decide(orgA, platform, { decision, [field]: "Licence is unreadable" })).status).toBe(200);
+    const organization = await prisma.organization.findUniqueOrThrow({ where: { id: orgA } });
+    expect(organization).toMatchObject({ status: decision, statusReason: "Licence is unreadable" });
   });
 });

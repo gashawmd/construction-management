@@ -6,6 +6,7 @@ import { Errors } from "../errors/AppError";
 import type { UpdateMeBody } from "./account.schemas";
 import { hashToken, newToken } from "./auth.tokens";
 import { sendPasswordResetLink } from "./mailer";
+import { logger } from "../utils/logger";
 
 const RESET_MINUTES = 30;
 type Actor = { id: string; organizationId: string | null };
@@ -20,10 +21,10 @@ const audit = (db: Db, user: Actor, action: string, requestId: string) =>
     requestId,
   });
 
-const revokeSessions = (db: Db, userId: string) =>
+export const revokeSessions = (db: Db, userId: string) =>
   db.refreshToken.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
 
-const cancelResetTokens = (db: Db, userId: string) =>
+export const cancelResetTokens = (db: Db, userId: string) =>
   db.passwordResetToken.updateMany({ where: { userId, usedAt: null }, data: { usedAt: new Date() } });
 
 export async function requestReset(email: string, requestId: string) {
@@ -42,7 +43,8 @@ export async function requestReset(email: string, requestId: string) {
     });
     await audit(tx, user, "auth.password.reset.requested", requestId);
   });
-  await sendPasswordResetLink(user.email, `${env.CORS_ORIGIN}/reset-password?token=${token}`);
+  // Not awaited, so the reply time does not show whether the account exists.
+  void Promise.resolve(sendPasswordResetLink(user.email!, `${env.CORS_ORIGIN}/reset-password?token=${token}`)).catch(() => logger.error("Reset email could not be sent", { requestId }));
 }
 
 export async function confirmReset(token: string, password: string, requestId: string) {
@@ -57,7 +59,8 @@ export async function confirmReset(token: string, password: string, requestId: s
 
     const { user } = await tx.passwordResetToken.findUniqueOrThrow({ where: { tokenHash }, include: { user: true } });
     await tx.user.update({ where: { id: user.id },
-      data: { passwordHash, failedLogins: 0, lockedUntil: null, tokenVersion: { increment: 1 } },
+      data: { passwordHash, mustChangePassword: false, tempPasswordExpiresAt: null,
+        failedLogins: 0, lockedUntil: null, tokenVersion: { increment: 1 } },
     });
     await revokeSessions(tx, user.id);
     await audit(tx, user, "auth.password.reset", requestId);
@@ -68,6 +71,11 @@ export async function confirmReset(token: string, password: string, requestId: s
 export async function updateMe(userId: string, body: UpdateMeBody, requestId: string) {
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
   const { fullName, currentPassword, newPassword } = body;
+  if (user.mustChangePassword) {
+    if (!newPassword) throw Errors.validation({ newPassword: "Choose a new password" });
+    if (!(user.tempPasswordExpiresAt && user.tempPasswordExpiresAt > new Date())) throw Errors.temporaryExpired();
+    if (newPassword === currentPassword) throw Errors.validation({ newPassword: "Choose a different password" });
+  }
 
   let passwordHash: string | undefined;
   if (newPassword) {
@@ -80,7 +88,13 @@ export async function updateMe(userId: string, body: UpdateMeBody, requestId: st
   return prisma.$transaction(async (tx) => {
     await tx.user.update({
       where: { id: userId },
-      data: { fullName, passwordHash, tokenVersion: passwordHash ? { increment: 1 } : undefined },
+      data: {
+        fullName,
+        passwordHash,
+        tokenVersion: passwordHash ? { increment: 1 } : undefined,
+        mustChangePassword: passwordHash ? false : undefined,
+        tempPasswordExpiresAt: passwordHash ? null : undefined,
+      },
     });
     if (fullName) await audit(tx, user, "user.profile.update", requestId);
     if (!passwordHash) return false;
