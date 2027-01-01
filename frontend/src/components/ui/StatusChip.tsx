@@ -15,7 +15,7 @@ const MATRIX = {
   payment: { PENDING: 'neutral', PARTIALLY_PAID: 'warning', PAID: 'success', OVERDUE: 'error' },
   severity: { LOW: 'info', MEDIUM: 'warning', HIGH: 'error' },
   approval: { PENDING: 'warning', UNDER_REVIEW: 'warning', REQUESTED: 'warning', APPROVED: 'success', IMPLEMENTED: 'success', REJECTED: 'error', CANCELLED: 'error' },
-  verification: { PENDING: 'warning', VERIFIED: 'success', REJECTED: 'error' },
+  verification: { PENDING: 'warning', VERIFIED: 'success', REJECTED: 'error', INFORMATION_REQUESTED: 'info', SUSPENDED: 'error', ACTIVE: 'success', INACTIVE: 'neutral' },
   attendance: { PRESENT: 'success', LATE: 'warning', ABSENT: 'error', ON_LEAVE: 'info' },
 } satisfies Record<string, Record<string, Tone>>
 

@@ -1,23 +1,27 @@
 import type { Permission } from "./permissions";
 
 // Default set from RDD Table 3.7.
-type RoleDef = { name: string; scope: "PLATFORM" | "ORGANIZATION" | "PROJECT"; permissions: Permission[] };
+type RoleDef = { name: string; scope: "PLATFORM" | "ORGANIZATION"; permissions: Permission[] };
+
+// These reach any project of their company. PM and SS need project membership.
+export const COMPANY_WIDE_ROLES = ["OA", "CM", "WC", "PO", "FO"];
 
 export const ROLES: Record<string, RoleDef> = {
   PA: {
     name: "Platform Administrator", scope: "PLATFORM",
-    permissions: ["platform.organizations.verify", "platform.settings.manage", "audit.view"],
+    permissions: ["platform.organizations.verify", "platform.settings.manage", "roles.manage", "audit.view"],
   },
   OA: {
     name: "Organization Administrator", scope: "ORGANIZATION",
     permissions: [
-      "users.manage", "roles.manage", "projects.members.manage", "audit.view", "settings.manage",
+      "organization.profile.manage", "users.manage", "roles.manage", "projects.members.manage", "audit.view", "settings.manage",
       "dashboard.view", "reports.view",
     ],
   },
   CM: {
     name: "Contractor Manager", scope: "ORGANIZATION",
     permissions: [
+      "projects.members.manage",
       "projects.view", "expenses.view", "tasks.view", "assignments.view", "attendance.view",
       "procurement.view", "purchase.approve", "stock.view", "progress.view", "warnings.view",
       "changes.view", "changes.approve", "risks.view",
@@ -26,7 +30,7 @@ export const ROLES: Record<string, RoleDef> = {
     ],
   },
   PM: {
-    name: "Project Manager", scope: "PROJECT",
+    name: "Project Manager", scope: "ORGANIZATION",
     permissions: [
       "projects.view", "projects.manage", "projects.close", "budget.manage", "milestones.manage",
       "expenses.view", "tasks.view", "tasks.manage", "baseline.manage",
@@ -40,7 +44,7 @@ export const ROLES: Record<string, RoleDef> = {
     ],
   },
   SS: {
-    name: "Site Supervisor", scope: "PROJECT",
+    name: "Site Supervisor", scope: "ORGANIZATION",
     permissions: [
       "projects.view", "tasks.view", "workers.view", "assignments.view",
       "attendance.view", "attendance.record", "leave.view", "leave.request",

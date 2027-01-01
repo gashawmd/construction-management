@@ -11,7 +11,7 @@ export function Sidebar({ permissions, open, onNavigate }: Props) {
     >
       <p className="px-3 py-3 text-headline-sm">Construction Management</p>
       {NAV.map((section, index) => {
-        const items = section.items.filter((item) => permissions.has(item.permission))
+        const items = section.items.filter((item) => !item.permission || [item.permission].flat().some((p) => permissions.has(p)))
         if (items.length === 0) return null
         return (
           <div key={section.group ?? index} className="mt-3">

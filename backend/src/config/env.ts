@@ -10,6 +10,8 @@ const schema = z.object({
   REFRESH_TOKEN_TTL: z.string().default("7d"),
   CORS_ORIGIN: z.url(),
   FILE_STORAGE_PATH: z.string().default("./storage/private"),
+  SMTP_URL: z.string().optional(), // without it no email is sent
+  MAIL_FROM: z.string().default("no-reply@cwpms.local"),
 });
 
 const parsed = schema.safeParse(process.env);

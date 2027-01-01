@@ -1,20 +1,12 @@
 import "dotenv/config";
-import argon2 from "argon2";
 import { PrismaClient } from "@prisma/client";
-import { PERMISSIONS } from "../src/shared/identity-access/permissions";
-import { ROLES } from "../src/shared/identity-access/roles";
+import argon2 from "argon2";
+import { DEFAULT_SETTINGS } from "../src/shared/identity-access/defaultSettings";
+import { seedReferenceData } from "../src/shared/identity-access/referenceData";
+import { COMPANY_WIDE_ROLES, ROLES } from "../src/shared/identity-access/roles";
 
+// Demo data for development only.
 const prisma = new PrismaClient();
-
-const SETTINGS = {
-  "variance.atRisk": -10,
-  "price.alertPercent": 10,
-  "budget.alertPercent": 80,
-  "shortage.windowDays": 7,
-  "workday.normalHours": 8,
-  "reminder.days": 3,
-  "auth.maxFailedLogins": 5,
-};
 
 async function user(email: string, fullName: string, roleCode: string, organizationId: string | null, passwordHash: string) {
   const role = await prisma.role.findUniqueOrThrow({ where: { code: roleCode } });
@@ -35,37 +27,15 @@ async function main() {
   if (process.env.NODE_ENV === "production") throw new Error("Demo seed must not run in production");
   const password = process.env.SEED_PASSWORD;
   if (!password || password.length < 8) throw new Error("Set SEED_PASSWORD (8+ characters) in backend/.env");
-  const passwordHash = await argon2.hash(password); // Argon2id by default
+  const passwordHash = await argon2.hash(password);
 
-  for (const key of PERMISSIONS) {
-    await prisma.permission.upsert({ where: { key }, update: {}, create: { key } });
-  }
-
-  for (const [code, def] of Object.entries(ROLES)) {
-    const role = await prisma.role.upsert({
-      where: { code },
-      update: { name: def.name, scope: def.scope },
-      create: { code, name: def.name, scope: def.scope },
-    });
-    const permissions = await prisma.permission.findMany({ where: { key: { in: def.permissions } } });
-    await prisma.$transaction([
-      prisma.rolePermission.deleteMany({ where: { roleId: role.id } }),
-      prisma.rolePermission.createMany({
-        data: permissions.map((p) => ({ roleId: role.id, permissionId: p.id })),
-      }),
-    ]);
-  }
-
+  await seedReferenceData(prisma);
   await user("platform.admin@demo.test", "Platform Admin", "PA", null, passwordHash);
 
   for (const letter of ["a", "b"]) {
     const id = `00000000-0000-4000-8000-00000000000${letter}`;
     const name = `Demo Contractor ${letter.toUpperCase()}`;
-    await prisma.organization.upsert({
-      where: { id },
-      update: { name },
-      create: { id, name, status: "VERIFIED" },
-    });
+    await prisma.organization.upsert({ where: { id }, update: { name }, create: { id, name, status: "VERIFIED" } });
 
     const project = await prisma.project.upsert({
       where: { organizationId_code: { organizationId: id, code: "PRJ-001" } },
@@ -76,7 +46,7 @@ async function main() {
     for (const [code, def] of Object.entries(ROLES)) {
       if (code === "PA") continue;
       const u = await user(`${code.toLowerCase()}.${letter}@demo.test`, `${def.name} ${letter.toUpperCase()}`, code, id, passwordHash);
-      if (def.scope === "PROJECT") {
+      if (!COMPANY_WIDE_ROLES.includes(code)) {
         await prisma.projectMember.upsert({
           where: { projectId_userId: { projectId: project.id, userId: u.id } },
           update: {},
@@ -85,7 +55,7 @@ async function main() {
       }
     }
 
-    for (const [key, value] of Object.entries(SETTINGS)) {
+    for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) {
       await prisma.setting.upsert({
         where: { organizationId_key: { organizationId: id, key } },
         update: {}, // keep values changed by users

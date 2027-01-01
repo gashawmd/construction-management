@@ -11,6 +11,13 @@ export class AppError extends Error {
 }
 
 export const Errors = {
+  invalidCredentials: () => new AppError(401, "INVALID_CREDENTIALS", "Username, email or password is wrong"),
+  temporaryExpired: () =>
+    new AppError(401, "TEMPORARY_PASSWORD_EXPIRED", "The temporary password has expired. Ask your administrator"),
+  passwordChangeRequired: () =>
+    new AppError(403, "PASSWORD_CHANGE_REQUIRED", "Change your temporary password first"),
+  locked: () => new AppError(423, "ACCOUNT_LOCKED", "Account is locked. Try again later"),
+  tooManyRequests: () => new AppError(429, "TOO_MANY_REQUESTS", "Too many attempts. Try again later"),
   validation: (fields: Record<string, string>) =>
     new AppError(422, "VALIDATION_ERROR", "Some fields are not valid", fields),
   unauthenticated: () => new AppError(401, "UNAUTHENTICATED", "Please log in"),
