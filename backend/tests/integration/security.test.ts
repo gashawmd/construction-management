@@ -68,3 +68,13 @@ describe("audit log", () => {
     await expect(prisma.auditLog.delete({ where: { id: row.id } })).rejects.toThrow(/append-only/);
   });
 });
+
+describe("audit log entries (TC-09)", () => {
+  it("cannot be edited", async () => {
+    const row = await recordAudit(prisma, {
+      organizationId: null, userId: null, action: "test", entityType: "Test", entityId: "2",
+    });
+    await expect(prisma.auditLog.update({ where: { id: row.id }, data: { action: "changed" } }))
+      .rejects.toThrow(/append-only/);
+  });
+});
